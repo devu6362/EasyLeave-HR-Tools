@@ -64,12 +64,14 @@ Manual leave tracking via spreadsheets and email threads causes delayed manager 
 - **Reports:** Dynamic summary KPIs and utilization bars by leave type and department
 - One-click **Reset Demo Data** button for testing
 
-### Internship Progress Dashboard
-- Top project header with organization identity, phase, status, overall progress, and GitHub link
-- Milestone progress tracker for Weeks 1–4 with approved and pending counts
-- Weekly navigation and overview (description, learning objectives, deliverables, acceptance criteria)
-- Three-column Task Board (`To Do`, `In Progress`, `Done`) with priorities, due dates, and status notes
-- Milestone submission form saving work summary, repository URL, and optional attachment name locally
+### Internship Progress & Milestone Management Dashboard
+- Top project header with EasyLeave HR Tools & Indigo HR Solutions branding, live overall progress bar, task counts across all 4 weeks, and explicit **Local Demo Storage** indicator
+- Weekly navigation tabs (`Week 1`, `Week 2`, `Week 3`, `Week 4`) showing live `done/total` counts and per-week objectives, description, and expected deliverables
+- Interactive **Kanban Task Board** (`To Do`, `In Progress`, `Done`) with drag-and-drop and working button actions: **Create**, **Edit**, **Start**, **Mark as Completed**, **Move Back**, **Reopen**, and **Delete** (with confirmation dialog)
+- Live task search and priority filter (`All`, `High`, `Medium`, `Low`)
+- Working **Milestone Submission** section with required summary validation, file upload validation (`PDF`, `DOCX`, `XLSX`, `ZIP`, and images, **max 10 MB**), duplicate submission prevention, toast feedback, and **Previous Submissions** history list
+- Isolated local persistence layer (`src/services/internshipStore.js` using browser `localStorage`; **no file upload server or live DB connected** to this form)
+- Planned Week 2, Week 3, and Week 4 tasks are **not** automatically marked completed
 
 ### Preserved Week 1 Foundation Pages
 - `UI Wireframes`, `Roles & Workflow`, `Design System`, and `Project Roadmap` remain intact under **Week 1 Foundation** in the sidebar.
@@ -138,11 +140,11 @@ EasyLeave-HR-Tools/
 │   └── package.json
 ├── src/                            # React 19 Frontend
 │   ├── assets/                     # indigo-logo.svg
-│   ├── components/                 # Sidebar, Header, StatCard, LeaveBalanceCard, ConfirmModal, ToastProvider, ErrorBoundary, EmptyState, PlaceholderBadge
+│   ├── components/                 # Sidebar, Header, StatCard, LeaveBalanceCard, ConfirmModal, ToastProvider, ErrorBoundary, EmptyState, PlaceholderBadge + internship/ (KanbanBoard, TaskModal, MilestoneSubmissionSection)
 │   ├── context/                    # AppContext.jsx
 │   ├── data/                       # demoSeed.js, internshipPlan.js
 │   ├── pages/                      # DashboardPage, LeaveManagementPage, ManagerDashboardPage, HRAdminPage, InternshipDashboardPage + Week 1 archive pages
-│   ├── services/                   # api.js, localStore.js
+│   ├── services/                   # api.js, localStore.js, internshipStore.js, internshipStore.test.js
 │   ├── styles/                     # index.css
 │   ├── utils/                      # dateUtils.js, dateUtils.test.js
 │   ├── App.jsx
