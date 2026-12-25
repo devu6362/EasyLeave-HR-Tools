@@ -1,6 +1,6 @@
 # Development Roadmap — EasyLeave HR Tools
 
-This roadmap organizes the internship project into **three structured phases** to ensure steady, maintainable progress.
+This roadmap organizes the internship project into **three structured phases** across four weekly milestones.
 
 ---
 
@@ -8,70 +8,44 @@ This roadmap organizes the internship project into **three structured phases** t
 
 ```mermaid
 flowchart LR
-    P1["Phase 1<br/>Foundation & Discovery<br/>(Week 1 Active)"] --> P2["Phase 2<br/>Build & Develop<br/>(Week 2+ Planned)"]
-    P2 --> P3["Phase 3<br/>Review & Deliver<br/>(Final Phase Planned)"]
+    P1["Phase 1<br/>Foundation & Discovery<br/>(Week 1 · Completed)"] --> P2["Phase 2<br/>Build & Develop<br/>(Week 2 Active · W3 Planned)"]
+    P2 --> P3["Phase 3<br/>Review & Deliver<br/>(Week 4 Planned)"]
 ```
 
 ---
 
-## Phase 1: Foundation & Discovery *(Current — Week 1)*
-
-**Goal:** Initialize the project cleanly, align on requirements, design the visual foundation, and prepare complete planning documentation.
-
-### Key Deliverables
-- Project folder structure (`EasyLeave-HR-Tools/`)
-- Frontend tooling configured (React 19, Vite 6, Tailwind CSS v4, `lucide-react`)
-- Requirements analysis documenting Employee, Manager, and HR Administrator roles
-- Basic 5-step leave management workflow
-- Responsive Teal & White dashboard UI foundation (static sample data)
-- Initial wireframes for Employee Dashboard and Leave Management Interface
-- Complete documentation suite (`README.md` + `documentation/*.md`)
-
-### Week 1 Task Checklist
-- [x] Create `EasyLeave-HR-Tools` project folder
-- [x] Set up frontend development environment (React + Vite + Tailwind CSS)
-- [x] Install only required Week 1 frontend dependencies
-- [x] Create clean, organized folder structure matching project standards
-- [x] Identify three core user roles: Employee, Manager, HR Administrator
-- [x] Document main features per role and basic leave-management workflow
-- [x] Prepare 3-phase development roadmap and Week 1 checklist
-- [x] Establish Teal & White color palette and typography (`Plus Jakarta Sans` + `Inter`)
-- [x] Build responsive navigation layout (desktop sidebar + mobile drawer)
-- [x] Create initial dashboard UI and read-only wireframe previews
-- [x] Prepare `README.md`, `project-overview.md`, `requirements.md`, `development-roadmap.md`, and `week-1-progress.md`
-- [x] Run production build & verify dev server runs cleanly *(verified: Vite v6.4.6 production build succeeded with 0 errors)*
+## Phase 1: Foundation & Discovery *(Week 1 — Completed & Preserved)*
+- [x] Create `EasyLeave-HR-Tools` project folder and Git repo
+- [x] Configure React 19, Vite 6, Tailwind CSS v4, and `lucide-react`
+- [x] Identify Employee, Manager, and HR Administrator roles & 5-step workflow
+- [x] Establish Teal & White design system tokens & typography
+- [x] Build responsive layout and Week 1 wireframe previews
+- [x] Complete Week 1 planning docs and `week-1-progress.md`
 
 ---
 
-## Phase 2: Build & Develop *(Planned — Week 2 onwards)*
+## Phase 2: Build & Develop *(Weeks 2–3)*
 
-**Goal:** Implement the full-stack application connecting React, Node.js/Express, and MySQL.
+### Week 2 — Backend Architecture, Database Schema & Interactive HR Modules *(Implemented · Live MySQL Pending)*
+- [x] Build Node.js + Express.js backend architecture under `server/`
+- [x] Author normalized MySQL schema (`server/sql/schema.sql`) and seed data (`server/sql/seed.sql`) for 6 tables
+- [x] Add `.env.example` (frontend & backend), connection pooling, Helmet, CORS, JWT, and RBAC middleware
+- [x] Upgrade Employee Dashboard, Leave Management, Manager Dashboard, and HR Administration to interactive workflows
+- [x] Add Internship Progress Dashboard (Header, Milestones W1–W4, Weekly Overview, 3-Column Task Board, Submission Form)
+- [x] Add automated frontend unit tests, backend rule tests, and mocked-pool API contract tests
+- [x] Author `database-design.md`, `api-documentation.md`, `testing-report.md`, and `week-2-progress.md`
+- [ ] Install/start MySQL 8 locally, import SQL files, and execute live DB + Postman verification
 
-### Suggested Weekly Breakdown
-- **Week 2 — Database & Backend Setup**
-  - Initialize Node.js + Express.js backend server (`server/` folder or dedicated API structure)
-  - Design and create MySQL schema (`users`, `departments`, `leave_types`, `leave_balances`, `leave_requests`, `holidays`)
-  - Configure environment variables (`.env`) and database connection pool
-  - Build foundational REST API endpoints and test with **Postman**
-- **Week 3 — Authentication & Core Employee Flows**
-  - Implement secure login & role-based access control
-  - Connect Employee Dashboard to live APIs and MySQL data
-  - Build working *Apply for Leave* form with client & server validation
-  - Enable viewing personal leave history and cancelling pending requests
-- **Week 4 — Manager & HR Admin Workflows**
-  - Build working Manager Approval Queue (approve/reject with comments and atomic balance deduction)
-  - Build HR Administrator modules (employee directory, leave policy/quota configuration, holiday calendar)
-  - Add search, filtering, and basic reporting views
+### Week 3 — Live Integration, Auth UI & Team Calendar *(Planned)*
+- [ ] Build login page connected to live `POST /api/auth/login` with JWT session persistence
+- [ ] Switch frontend CRUD modules to live MySQL API calls when authenticated
+- [ ] Implement visual team leave overlap calendar for managers
+- [ ] Export verified Postman collection into `documentation/`
 
 ---
 
-## Phase 3: Review & Deliver *(Planned — Final Phase)*
-
-**Goal:** Verify reliability, polish usability, finalize documentation, and prepare the internship presentation.
-
-### Key Deliverables
-- End-to-end functional testing (UI + Postman API regression suite)
-- Responsive UI QA across desktop, tablet, and mobile viewports
-- Security & edge-case checks (insufficient balance, overlapping dates, unauthorized access)
-- Bug fixes, code cleanup, and final README updates
-- Git/GitHub repository review and internship demo presentation
+## Phase 3: Review & Deliver *(Week 4 — Planned)*
+- [ ] Add CSV export for HR Admin utilization reports
+- [ ] Execute final cross-browser and responsive QA audit
+- [ ] Add audit log history for HR balance adjustments
+- [ ] Finalize presentation deck and complete internship handover

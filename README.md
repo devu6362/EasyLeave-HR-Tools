@@ -1,198 +1,247 @@
 # EasyLeave HR Tools
 
 **Organization:** Indigo HR Solutions  
-**Project Type:** HR Leave Management System (Internship Project)  
-**Current Phase:** Week 1 – Project Setup, Planning & Foundation
+**Project Type:** Full-Stack HR Leave Management System & Internship Progress Tracker  
+**Version:** `0.2.0` (Phase 2 — Week 2 Implemented · Live MySQL Verification Pending)  
+**Repository:** https://github.com/devu6362/EasyLeave-HR-Tools
 
-> **Important Notice:** This repository currently contains the **initial frontend foundation** for Week 1 only. User authentication, backend REST APIs (Node.js/Express.js), working leave submission/approval workflows, and MySQL database functionality are **not yet implemented**.
-
----
-
-## Project Description
-
-**EasyLeave HR Tools** is a modern, responsive HR Leave Management System being built for **Indigo HR Solutions**. The application replaces manual spreadsheets and email threads with a clear, centralized workflow for employees, managers, and HR administrators.
-
-The Week 1 build establishes a clean project architecture, comprehensive requirements and planning documentation, a **Teal & White** design system, a responsive navigation layout, and low-fidelity wireframes.
+> **Honest Status Notice:**
+> - **Implemented & Verified:** Interactive React frontend (Employee Dashboard, Leave Management, Manager Dashboard, HR Administration, Internship Progress Dashboard, preserved Week 1 Foundation pages), Node.js/Express REST API code, 18 automated unit & mocked-pool API contract tests, and Vite production build.
+> - **Authored, Pending Live DB Test:** MySQL 8 schema (`server/sql/schema.sql`) and seed data (`server/sql/seed.sql`) are ready to import, but have **not** been executed against a live MySQL server in this environment because MySQL is not installed locally.
+> - **Browser Demo Mode:** When the Express/MySQL backend is offline, the frontend transparently displays **Local Demo Mode** and persists interactive changes in `localStorage`.
 
 ---
 
-## Project Objectives
+## 1. Project Introduction & Problem Statement
 
-- Build a clean, intuitive, and responsive HR leave management interface.
-- Give employees self-service tools to apply for leave, check balances, and track statuses.
-- Provide managers with a streamlined queue to review, approve, or reject team leave requests.
-- Equip HR administrators with centralized policy, quota, holiday, and reporting tools.
-- Maintain beginner-friendly, modular code and clear technical documentation throughout development.
+Manual leave tracking via spreadsheets and email threads causes delayed manager approvals, inaccurate leave balance calculations, overlapping team absences, and heavy administrative effort for HR staff.
 
----
-
-## Features Planned
-
-- Secure login and role-based access control
-- Employee leave balance dashboard and annual quota tracking
-- Leave application form with date validation and overlap checks
-- Real-time leave status tracking (`Pending`, `Approved`, `Rejected`, `Cancelled`)
-- Manager review and approval/rejection queue with comments
-- Team leave overlap calendar
-- HR employee directory, leave policy configuration, and holiday calendar management
-- Monthly and annual HR leave utilization reports
+**EasyLeave HR Tools** replaces fragmented leave processes for **Indigo HR Solutions** with a clean, responsive, **Teal & White** web application that supports:
+- Employee self-service leave tracking and applications
+- Manager team approval queues with authorization checks
+- HR administration for employees, departments, leave types, holidays, balances, and utilization reports
+- An integrated **Internship Progress Dashboard** tracking Weeks 1–4 milestones, task boards, and submissions
 
 ---
 
-## User Roles
+## 2. Project Objectives
 
-| Role | Planned Responsibilities |
-| :--- | :--- |
-| **Employee** | Apply for leave, view remaining leave balances, track application status, cancel eligible pending requests, and view company holidays. |
-| **Manager** | View team leave requests, approve or reject requests with comments, monitor team coverage/overlaps, and review absence history. |
-| **HR Administrator** | Manage employee profiles and manager mappings, configure leave types/quotas/holidays, adjust balances with audit notes, and generate HR reports. |
+1. Provide a genuinely functional, validated, and responsive HR leave management interface.
+2. Enforce working-day duration calculation (excluding weekends and public holidays), date overlap checks, and balance validation.
+3. Implement a clean, parameterized, role-protected Node.js + Express.js + MySQL backend architecture.
+4. Maintain understandable, modular code suitable for internship evaluation and future growth.
+5. Keep technical documentation, test reports, and progress records accurate and verifiable.
 
 ---
 
-## Technology Stack
+## 3. Implemented Features
+
+### Module 1: Employee Dashboard
+- Dynamic KPI cards (Annual Allowance, Available Balance, Pending Requests, Days Used)
+- Per-category Leave Balance progress bars
+- Recent leave request history with live search filtering
+- Upcoming company holidays and quick module navigation
+
+### Module 2: Leave Management
+- Validated Leave Application Form (leave type, start/end date, reason & handover notes)
+- Real-time working-day duration calculator (automatically excludes weekends & public holidays)
+- Overlap detection and available balance validation
+- Request history with status filter pills (`All`, `Pending`, `Approved`, `Rejected`, `Cancelled`)
+- Accessible confirmation modal to cancel pending requests
+
+### Module 3: Manager Dashboard
+- Pending approval queue with team balance context
+- Role authorization guard (approve/reject requires **Manager** or **HR Admin** role)
+- Approval/rejection modal with optional approval note and required rejection reason
+- Automatic balance deduction upon approval (and mirrored in transactional MySQL controller)
+
+### Module 4: HR Administration
+- **Employees:** Directory roster, add employee (auto-provisions balances), delete employee
+- **Departments:** View, create, and safely delete departments (blocks deleting non-empty departments)
+- **Leave Types:** Configure leave categories, annual quotas, paid status, and carry-forward limits
+- **Holidays:** Add and remove Public, Optional, and Company holidays
+- **Balances:** Organization-wide leave balance ledger and manual adjustment form with audit notes
+- **Reports:** Dynamic summary KPIs and utilization bars by leave type and department
+- One-click **Reset Demo Data** button for testing
+
+### Internship Progress Dashboard
+- Top project header with organization identity, phase, status, overall progress, and GitHub link
+- Milestone progress tracker for Weeks 1–4 with approved and pending counts
+- Weekly navigation and overview (description, learning objectives, deliverables, acceptance criteria)
+- Three-column Task Board (`To Do`, `In Progress`, `Done`) with priorities, due dates, and status notes
+- Milestone submission form saving work summary, repository URL, and optional attachment name locally
+
+### Preserved Week 1 Foundation Pages
+- `UI Wireframes`, `Roles & Workflow`, `Design System`, and `Project Roadmap` remain intact under **Week 1 Foundation** in the sidebar.
+
+---
+
+## 4. User Roles
+
+| Role | Demo Account | Capabilities |
+| :--- | :--- | :--- |
+| **Employee** | Aarav Sharma (`IND-003`) | View personal balances & holidays, apply for leave, track status, cancel own pending requests. |
+| **Manager** | Priya Nair (`IND-002`) | All employee actions + review team requests, view team balances, approve/reject with comments. |
+| **HR Administrator** | Meera Deshmukh (`IND-001`) | Full access to employees, departments, leave types, holidays, balance adjustments, and HR reports. |
+
+> **Local Demo Password (SQL Seed Only):** `Password@123` (stored as a bcryptjs hash in `server/sql/seed.sql` — change before any production deployment).
+
+---
+
+## 5. Architecture & Technology Stack
+
+```text
+React 19 + Vite 6 + Tailwind CSS v4 (src/)
+   ├── Interactive Browser Demo Store (localStorage when backend is offline)
+   └── REST API Client (src/services/api.js -> /api/health probe & JSON calls)
+                │
+                ▼
+Node.js + Express.js 5 REST API (server/src/)
+   ├── Helmet, CORS allowlist, JSON size limit
+   ├── JWT Auth + Role-Based Authorization (bcryptjs + jsonwebtoken)
+   ├── Parameterized Queries + Centralized Error Handling
+   └── Transactional Approval & Balance Deduction
+                │
+                ▼
+MySQL 8.0+ Relational Database (server/sql/)
+   └── departments · users · leave_types · leave_balances · leave_requests · holidays
+```
 
 | Layer | Technology | Status |
 | :--- | :--- | :--- |
-| **Frontend** | HTML5, CSS3, JavaScript (ES6+), React 19 | Active (Week 1) |
-| **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) | Active (Week 1) |
-| **Icons** | `lucide-react` | Active (Week 1) |
-| **Build Tool** | Vite 6 | Active (Week 1) |
-| **Backend** | Node.js & Express.js | Planned (Phase 2) |
-| **Database** | MySQL | Planned (Phase 2) |
-| **API Testing** | Postman | Planned (Phase 2) |
+| **Frontend** | React 19, JavaScript (ES6+), Vite 6, Tailwind CSS v4, `lucide-react` | Implemented & Built |
+| **Backend** | Node.js (>=18), Express.js 5, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `dotenv` | Implemented & Contract-Tested |
+| **Database** | MySQL 8.0+ (`mysql2/promise` pool, InnoDB, 6 tables) | Schema & Seed Authored (Live DB Pending) |
+| **Testing** | Node.js built-in test runner (`node --test`) | 18/18 Passing (Unit + Mocked-Pool API) |
 | **Version Control** | Git & GitHub | Active |
 
 ---
 
-## Project Folder Structure
+## 6. Folder Structure
 
 ```text
 EasyLeave-HR-Tools/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── assets/
-│   │   └── indigo-logo.svg
-│   ├── components/
-│   │   ├── Header.jsx
-│   │   ├── LeaveBalanceCard.jsx
-│   │   ├── PlaceholderBadge.jsx
-│   │   ├── Sidebar.jsx
-│   │   └── StatCard.jsx
-│   ├── pages/
-│   │   ├── DashboardPage.jsx
-│   │   ├── DesignSystemPage.jsx
-│   │   ├── LeaveManagementPreviewPage.jsx
-│   │   ├── RoadmapPage.jsx
-│   │   └── RolesWorkflowPage.jsx
-│   ├── styles/
-│   │   └── index.css
+├── server/                         # Express.js + MySQL REST API Backend
+│   ├── sql/
+│   │   ├── schema.sql              # 6-table normalized relational schema
+│   │   └── seed.sql                # Indigo HR Solutions development seed data
+│   ├── src/
+│   │   ├── config/                 # env.js, db.js (mysql2 pool)
+│   │   ├── controllers/            # Auth, Dept, Employee, LeaveType, Balance, Request, Holiday, Report
+│   │   ├── middleware/             # auth.js, validate.js, errorHandler.js
+│   │   ├── routes/                 # index.js
+│   │   ├── utils/                  # leaveRules.js, response.js
+│   │   ├── app.js                  # Express app factory
+│   │   └── server.js               # Server entry point
+│   ├── tests/                      # leaveRules.test.js, api.test.js
+│   ├── .env.example
+│   └── package.json
+├── src/                            # React 19 Frontend
+│   ├── assets/                     # indigo-logo.svg
+│   ├── components/                 # Sidebar, Header, StatCard, LeaveBalanceCard, ConfirmModal, ToastProvider, ErrorBoundary, EmptyState, PlaceholderBadge
+│   ├── context/                    # AppContext.jsx
+│   ├── data/                       # demoSeed.js, internshipPlan.js
+│   ├── pages/                      # DashboardPage, LeaveManagementPage, ManagerDashboardPage, HRAdminPage, InternshipDashboardPage + Week 1 archive pages
+│   ├── services/                   # api.js, localStore.js
+│   ├── styles/                     # index.css
+│   ├── utils/                      # dateUtils.js, dateUtils.test.js
 │   ├── App.jsx
 │   └── main.jsx
 ├── documentation/
+│   ├── screenshots/                # Real running application screenshots
 │   ├── project-overview.md
 │   ├── requirements.md
 │   ├── development-roadmap.md
-│   └── week-1-progress.md
+│   ├── database-design.md
+│   ├── api-documentation.md
+│   ├── testing-report.md
+│   ├── week-1-progress.md          # Preserved Week 1 report
+│   ├── week-2-progress.md
+│   └── project-quality-assessment.md
+├── .env.example
 ├── .gitignore
-├── index.html
 ├── package.json
-├── package-lock.json
 ├── vite.config.js
 └── README.md
 ```
 
 ---
 
-## Installation Instructions
+## 7. Installation & Running Instructions
 
 ### Prerequisites
-- **Node.js** (v18 or higher recommended; verified with v22.24.0)
-- **npm** (v9 or higher recommended; verified with v10.9.9)
-- **Git**
+- **Node.js** `>= 18` (verified with `v22.24.0`)
+- **npm** `>= 9` (verified with `10.9.9`)
+- **MySQL 8.0+** *(optional for browser Demo Mode; required for live database persistence)*
 
-### Setup
-
+### Frontend Setup
 ```bash
-# 1. Clone the repository
-git clone https://github.com/<your-username>/EasyLeave-HR-Tools.git
-
-# 2. Navigate into the project directory
-cd EasyLeave-HR-Tools
-
-# 3. Install frontend dependencies
 npm install
-```
-
----
-
-## How to Run the Application
-
-```bash
-# Start the local Vite development server
 npm run dev
 ```
+Open `http://localhost:5173`. Without the backend running, the app starts cleanly in **Local Demo Mode** with persistent `localStorage` state.
 
-Open the local URL displayed in your terminal (typically `http://localhost:5173`).
-
-### Additional Commands
-
+### Backend & MySQL Setup
 ```bash
-# Build a production bundle (outputs to dist/)
-npm run build
+# 1. Import database schema and seed data into MySQL
+mysql -u root -p < server/sql/schema.sql
+mysql -u root -p < server/sql/seed.sql
 
-# Preview the production build locally
-npm run preview
+# 2. Configure environment variables
+cp server/.env.example server/.env
+# Edit server/.env with your MySQL credentials and a strong JWT_SECRET
+
+# 3. Install backend dependencies & start API server
+cd server
+npm install
+npm run dev
+```
+Verify database health at `http://localhost:5000/api/health`.
+
+### Build & Automated Tests
+```bash
+# Frontend unit tests
+npm test
+
+# Backend unit & API contract tests (mocked DB pool)
+npm --prefix server test
+
+# Production frontend build
+npm run build
 ```
 
 ---
 
-## Current Development Status
+## 8. Database & API Documentation
 
-- **Week 1:** Completed
-- **Week 2:** Pending
-- **Week 3:** Pending
-- **Week 4:** Pending
-
-> **Current Build Scope:** Frontend UI foundation only (static sample data). Authentication, backend APIs, working leave submission/approval logic, and MySQL database integration are **not yet implemented**.
+- **Database Schema & ERD:** [documentation/database-design.md](documentation/database-design.md)
+- **REST API Endpoints & Contracts:** [documentation/api-documentation.md](documentation/api-documentation.md)
+- **Automated & Manual Testing Report:** [documentation/testing-report.md](documentation/testing-report.md)
+- **Internship Self-Assessment:** [documentation/project-quality-assessment.md](documentation/project-quality-assessment.md)
 
 ---
 
-## Development Roadmap
+## 9. Application Screenshots
 
-1. **Phase 1 — Foundation & Discovery (Week 1 · Completed)**
-   - Project setup, tooling, requirements analysis, user roles, roadmap, Teal & White UI foundation, wireframes, and documentation.
-2. **Phase 2 — Build & Develop (Weeks 2–4 · Pending)**
-   - Node.js & Express.js REST API, MySQL database schema, authentication & role-based access, working leave submission/tracking, manager approvals, and HR admin tools.
-3. **Phase 3 — Review & Deliver (Final Phase · Pending)**
-   - End-to-end testing (UI + Postman), responsive QA, bug fixes, documentation polish, and final presentation.
+Real screenshots captured from the running Vite application are stored in `documentation/screenshots/`:
 
-See the full plan in [documentation/development-roadmap.md](documentation/development-roadmap.md).
-
----
-
-## Week 1 Completed Deliverables
-
-- Project folder initialized with clean, beginner-friendly structure
-- React 19, Vite 6, Tailwind CSS v4, and `lucide-react` configured
-- Requirements documented for **Employee**, **Manager**, and **HR Administrator** roles
-- Basic 5-step leave-management workflow documented
-- Three-phase development roadmap and Week 1 checklist created
-- Responsive **Teal & White** dashboard UI foundation built (`Dashboard Overview`, `Leave UI Wireframe`, `Roles & Workflow`, `Design System`, `Project Roadmap`)
-- Initial wireframes prepared for the Employee Dashboard and Leave Management Interface
-- Complete documentation suite created:
-  - [Project Overview](documentation/project-overview.md)
-  - [Requirements & Wireframes](documentation/requirements.md)
-  - [Development Roadmap](documentation/development-roadmap.md)
-  - [Week 1 Progress Report](documentation/week-1-progress.md)
-- Production build verified with zero errors
+| View | Screenshot |
+| :--- | :--- |
+| Employee Dashboard | ![Employee Dashboard](documentation/screenshots/01-employee-dashboard.png) |
+| Leave Management | ![Leave Management](documentation/screenshots/02-leave-management.png) |
+| Leave Request Form | ![Leave Request Form](documentation/screenshots/03-leave-request-form.png) |
+| Manager Dashboard | ![Manager Dashboard](documentation/screenshots/04-manager-dashboard.png) |
+| HR Administration | ![HR Administration](documentation/screenshots/05-hr-administration.png) |
+| Internship Progress Dashboard | ![Internship Progress Dashboard](documentation/screenshots/06-internship-progress.png) |
+| Responsive Mobile View | ![Responsive Mobile View](documentation/screenshots/07-mobile-view.png) |
 
 ---
 
-## Upcoming Week 2 Development Tasks
+## 10. Development Roadmap & Progress
 
-- Initialize the **Node.js + Express.js** backend API server
-- Design and create the **MySQL** database schema (`users`, `departments`, `leave_types`, `leave_balances`, `leave_requests`, `holidays`)
-- Configure environment variables (`.env`) and MySQL connection pool
-- Build foundational REST API endpoints and test them with **Postman**
-- Prepare authentication and role-based access architecture for Week 3
+- **Week 1 (Approved / Completed):** Project setup, planning, Teal & White design system, wireframes, and docs — [week-1-progress.md](documentation/week-1-progress.md)
+- **Week 2 (Implemented · Live MySQL Pending):** Express backend, 6-table MySQL schema, 4 interactive HR modules, Internship Progress Dashboard, unit/contract tests, full docs — [week-2-progress.md](documentation/week-2-progress.md)
+- **Week 3 (Planned):** Credential login screen wired to live JWT API, live MySQL CRUD sync, team leave overlap calendar, Postman collection
+- **Week 4 (Planned):** CSV report export, full QA audit, deployment guide, final demo presentation
+
+See [documentation/development-roadmap.md](documentation/development-roadmap.md) for details.

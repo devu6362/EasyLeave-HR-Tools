@@ -2,11 +2,17 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// Vite configuration for EasyLeave HR Tools (Week 1 Frontend Foundation)
+// Vite configuration for EasyLeave HR Tools
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     open: false,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
   },
 });

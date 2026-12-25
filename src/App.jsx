@@ -1,39 +1,54 @@
 import { useState } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
+import ErrorBoundary from './components/ErrorBoundary';
+import { ToastProvider } from './components/ToastProvider';
+import { AppProvider } from './context/AppContext';
 import DashboardPage from './pages/DashboardPage';
+import LeaveManagementPage from './pages/LeaveManagementPage';
+import ManagerDashboardPage from './pages/ManagerDashboardPage';
+import HRAdminPage from './pages/HRAdminPage';
+import InternshipDashboardPage from './pages/InternshipDashboardPage';
 import LeaveManagementPreviewPage from './pages/LeaveManagementPreviewPage';
 import RolesWorkflowPage from './pages/RolesWorkflowPage';
 import DesignSystemPage from './pages/DesignSystemPage';
 import RoadmapPage from './pages/RoadmapPage';
 
-/**
- * App.jsx
- * -------
- * Root application layout shell for EasyLeave HR Tools (Week 1 Foundation).
- * Manages:
- *   1. activePage   — switches between Week 1 UI preview views
- *   2. mobileMenu   — toggles the responsive sidebar drawer on smaller screens
- */
 const PAGE_META = {
   dashboard: {
-    title: 'Dashboard Overview',
-    subtitle: 'EasyLeave HR Tools · Initial Teal & White UI Foundation',
+    title: 'Employee Dashboard',
+    subtitle: 'Leave balances, pending requests, recent history & upcoming holidays',
+  },
+  leave: {
+    title: 'Leave Management',
+    subtitle: 'Apply for leave with validation, duration calculation & request history',
+  },
+  manager: {
+    title: 'Manager Dashboard',
+    subtitle: 'Review team requests and approve or reject with proper authorization',
+  },
+  'hr-admin': {
+    title: 'HR Administration',
+    subtitle: 'Employees, departments, leave types, holidays, balances & reports',
+  },
+  internship: {
+    title: 'Internship Progress Dashboard',
+    subtitle: 'Indigo HR Solutions · Weeks 1–4 milestones, task board & submissions',
   },
   wireframes: {
-    title: 'Leave UI Wireframe',
-    subtitle: 'Non-functional layout previews for Week 2+ development',
+    title: 'Leave UI Wireframes (Week 1)',
+    subtitle: 'Preserved Week 1 low-fidelity layout blueprints',
   },
   roles: {
-    title: 'Roles & Workflow',
+    title: 'Roles & Workflow (Week 1)',
     subtitle: 'Employee, Manager, and HR Administrator requirements',
   },
   'design-system': {
-    title: 'Design System',
-    subtitle: 'Color palette, typography scale, and status badges',
+    title: 'Design System (Week 1)',
+    subtitle: 'Teal & White color palette, typography scale, and status badges',
   },
   roadmap: {
-    title: 'Project Roadmap',
+    title: 'Project Roadmap (Week 1)',
     subtitle: 'Three-phase development plan and Week 1 checklist',
   },
 };
@@ -46,6 +61,14 @@ export default function App() {
 
   const renderActivePage = () => {
     switch (activePage) {
+      case 'leave':
+        return <LeaveManagementPage />;
+      case 'manager':
+        return <ManagerDashboardPage />;
+      case 'hr-admin':
+        return <HRAdminPage />;
+      case 'internship':
+        return <InternshipDashboardPage />;
       case 'wireframes':
         return <LeaveManagementPreviewPage />;
       case 'roles':
@@ -61,27 +84,32 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-800">
-      {/* Responsive Left Sidebar */}
-      <Sidebar
-        activePage={activePage}
-        onNavigate={setActivePage}
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      />
+    <ErrorBoundary>
+      <ToastProvider>
+        <AppProvider>
+          <div className="flex min-h-screen bg-slate-50 text-slate-800">
+            <Sidebar
+              activePage={activePage}
+              onNavigate={setActivePage}
+              isOpen={isSidebarOpen}
+              onClose={() => setIsSidebarOpen(false)}
+            />
 
-      {/* Right Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header
-          title={meta.title}
-          subtitle={meta.subtitle}
-          onOpenMenu={() => setIsSidebarOpen(true)}
-        />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Header
+                title={meta.title}
+                subtitle={meta.subtitle}
+                onOpenMenu={() => setIsSidebarOpen(true)}
+                onNavigate={setActivePage}
+              />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-          {renderActivePage()}
-        </main>
-      </div>
-    </div>
+              <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+                {renderActivePage()}
+              </main>
+            </div>
+          </div>
+        </AppProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }

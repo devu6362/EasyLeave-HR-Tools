@@ -4,55 +4,41 @@
 - **Project Name:** EasyLeave HR Tools
 - **Client / Organization:** Indigo HR Solutions
 - **Project Type:** Internship Full-Stack Web Application
-- **Current Phase:** Phase 1 — Foundation & Discovery (Week 1)
+- **Current Phase:** Phase 2 — Build & Develop (Week 2 Implemented · Live MySQL Verification Pending)
 
 ## 2. Problem Statement
-Manual leave tracking through emails and spreadsheets leads to:
+Manual leave tracking through emails and spreadsheets causes:
 - Delayed manager approvals and poor visibility into team availability
 - Conflicting or inaccurate leave balance calculations
 - Administrative overhead for HR teams compiling monthly absence records
 - Lack of a single, transparent status tracker for employees
 
 ## 3. Project Vision & Goals
-**EasyLeave HR Tools** aims to replace fragmented leave processes with a modern, responsive, and easy-to-use HR Leave Management System that:
-1. Empowers **employees** to apply for leave, view remaining balances, and track request statuses in seconds.
-2. Enables **managers** to review incoming team requests quickly and approve or reject with clear context.
-3. Equips **HR administrators** with centralized tools to configure leave policies, manage employee records and quotas, and generate accurate reports.
+**EasyLeave HR Tools** replaces fragmented leave workflows with a responsive, maintainable HR Leave Management System that:
+1. Empowers **employees** to apply for leave, track balances, view upcoming holidays, and cancel eligible pending requests.
+2. Enables **managers** to review incoming team requests with balance visibility and approve or reject with review comments.
+3. Equips **HR administrators** with centralized tools to manage employees, departments, leave types, holidays, balance adjustments, and utilization summaries.
+4. Provides an integrated **Internship Progress Dashboard** tracking Weeks 1–4 milestones, tasks, and submissions transparently.
 
 ## 4. Target Audience
 | User Role | Primary Need |
 | :--- | :--- |
 | **Employee** | Submit time-off requests quickly and know remaining leave balances immediately. |
-| **Manager** | Maintain smooth team coverage by approving/rejecting requests with overlap visibility. |
+| **Manager** | Maintain smooth team coverage by approving/rejecting requests with balance context. |
 | **HR Administrator** | Enforce company leave policies, manage holiday calendars, and maintain reliable records. |
 
-## 5. Planned Technology Architecture
-In future phases, the application will follow a clean three-tier architecture:
-- **Frontend (Week 1+):** React, HTML5, CSS3, JavaScript, Tailwind CSS (bundled with Vite)
-- **Backend API (Phase 2):** Node.js & Express.js REST API tested via Postman
-- **Database (Phase 2):** MySQL relational database for users, leave types, balances, requests, and holidays
-- **Version Control:** Git & GitHub
+## 5. Three-Tier Architecture
+- **Frontend (`src/`):** React 19, Vite 6, Tailwind CSS v4, `lucide-react` — featuring ErrorBoundary, Toast notifications, ConfirmModal, role switcher, API health probe, and transparent browser Demo Mode (`localStorage`).
+- **Backend API (`server/src/`):** Node.js & Express.js 5 REST API with Helmet, CORS, `bcryptjs`, JWT authentication, role-based access control, validation, centralized error handling, and `mysql2/promise` connection pooling.
+- **Database (`server/sql/`):** Normalized MySQL 8.0+ relational schema (`departments`, `users`, `leave_types`, `leave_balances`, `leave_requests`, `holidays`).
 
-## 6. Week 1 Scope Boundaries
-
-### In Scope (Week 1)
-- Project folder initialization and clean beginner-friendly structure
-- Frontend development environment setup (React + Vite + Tailwind CSS + `lucide-react`)
-- Requirements analysis, user roles, and leave workflow definition
-- Three-phase development roadmap and Week 1 task checklist
-- Responsive Teal & White dashboard UI foundation and low-fidelity wireframes
-- Complete Week 1 Markdown documentation and README
-
-### Out of Scope (Deferred to Phase 2+)
-- Login, registration, or role-based authentication
-- Functional leave application submission or form validation
-- Working manager approval / rejection state changes
-- Node.js / Express.js backend implementation
-- MySQL database creation or connection
-- Postman API test collections
-
-## 7. Design Direction
+## 6. Design Direction
 - **Visual Style:** Clean, calm, professional HR management dashboard
 - **Primary Palette:** Teal (`#0F766E`, `#0D9488`, `#14B8A6`) paired with crisp White (`#FFFFFF`) and Soft Slate (`#F8FAFC`)
 - **Typography:** `Plus Jakarta Sans` (display headings) and `Inter` (readable body/table UI)
-- **Responsiveness:** Mobile-first layout with collapsible drawer sidebar on smaller viewports and persistent sidebar on desktop (`lg+`).
+- **Responsiveness:** Mobile-first layout with collapsible drawer sidebar on mobile/tablet and persistent sidebar on desktop (`lg+`).
+
+## 7. Implementation Honesty Note
+- **Implemented & Verified:** All 4 HR frontend modules, the Internship Progress Dashboard, preserved Week 1 deliverables, frontend/backend unit tests, backend HTTP contract tests (mocked pool), and Vite production build.
+- **Implemented but Not Live-DB Tested:** MySQL schema, seed SQL, and Express `mysql2` queries (pending local MySQL 8 server setup).
+- **Planned (Week 3–4):** Full JWT login screen connected to live MySQL API, team leave overlap calendar, and CSV report export.
