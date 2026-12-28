@@ -3,6 +3,11 @@ import { DEMO_YEAR } from '../data/demoSeed';
 import { checkBackendHealth } from '../services/api';
 import { loadDemoState, resetDemoState, saveDemoState } from '../services/localStore';
 import { calculateWorkingDays, datesOverlap, isValidIsoDate } from '../utils/dateUtils';
+import {
+  canDeductBalanceForApproval,
+  computeBalanceSummary,
+  validateLeaveTypeInput,
+} from '../utils/leaveConfigRules';
 
 const AppContext = createContext(null);
 
@@ -108,7 +113,7 @@ export function AppProvider({ children }) {
       .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || b.id - a.id);
   }, [store.leaveRequests, getUserById, getLeaveTypeById, getDepartmentName]);
 
-  // Leave balances for any user
+  // Leave balances for any user (pending requests tracked separately and NEVER deducted from available)
   const getBalancesForUser = useCallback(
     (userId, year = DEMO_YEAR) => {
       return store.leaveTypes
@@ -117,9 +122,21 @@ export function AppProvider({ children }) {
           const entry = store.leaveBalances.find(
             (b) => b.user_id === userId && b.leave_type_id === lt.id && b.year === year
           );
-          const allocated = entry ? Number(entry.allocated_days) : Number(lt.default_quota);
-          const carried = entry ? Number(entry.carried_forward_days || 0) : 0;
-          const used = entry ? Number(entry.used_days) : 0;
+          const pendingDays = store.leaveRequests
+            .filter(
+              (r) =>
+                r.user_id === userId &&
+                r.leave_type_id === lt.id &&
+                r.status === 'Pending' &&
+                Number(String(r.start_date || '').slice(0, 4)) >= year
+            )
+            .reduce((sum, r) => sum + Number(r.total_days || 0), 0);
+          const summary = computeBalanceSummary({
+            allocatedDays: entry ? entry.allocated_days : lt.default_quota,
+            carriedForwardDays: entry ? entry.carried_forward_days || 0 : 0,
+            usedDays: entry ? entry.used_days : 0,
+            pendingDays,
+          });
           return {
             id: entry?.id || `${userId}-${lt.id}-${year}`,
             user_id: userId,
@@ -128,15 +145,17 @@ export function AppProvider({ children }) {
             leave_type_code: lt.code,
             color_token: lt.color_token || 'teal',
             year,
-            allocated_days: allocated,
-            carried_forward_days: carried,
-            used_days: used,
-            available_days: Math.max(0, allocated + carried - used),
+            allocated_days: summary.allocated,
+            carried_forward_days: summary.carried,
+            used_days: summary.used,
+            pending_days: summary.pending,
+            available_days: summary.remaining,
+            projected_remaining: summary.projectedRemaining,
             notes: entry?.notes || '',
           };
         });
     },
-    [store.leaveTypes, store.leaveBalances]
+    [store.leaveTypes, store.leaveBalances, store.leaveRequests]
   );
 
   // Module 2: Submit new leave request with real validation
@@ -144,9 +163,16 @@ export function AppProvider({ children }) {
     ({ leaveTypeId, startDate, endDate, reason }) => {
       const parsedTypeId = Number(leaveTypeId);
       const trimmedReason = String(reason || '').trim();
+      const targetLeaveType = getLeaveTypeById(parsedTypeId);
 
-      if (!parsedTypeId || !getLeaveTypeById(parsedTypeId)) {
+      if (!parsedTypeId || !targetLeaveType) {
         return { ok: false, error: 'Please select a valid leave type.' };
+      }
+      if (!targetLeaveType.is_active) {
+        return {
+          ok: false,
+          error: `"${targetLeaveType.name}" is currently inactive and cannot be requested.`,
+        };
       }
       if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
         return { ok: false, error: 'Please provide valid start and end dates.' };
@@ -276,11 +302,14 @@ export function AppProvider({ children }) {
         const bal = getBalancesForUser(target.user_id, DEMO_YEAR).find(
           (b) => b.leave_type_id === target.leave_type_id
         );
-        if (bal && Number(target.total_days) > bal.available_days) {
-          return {
-            ok: false,
-            error: `Employee only has ${bal.available_days} day(s) available.`,
-          };
+        const check = canDeductBalanceForApproval({
+          requestStatus: target.status,
+          alreadyDeducted: Boolean(target.balance_deducted),
+          requestedDays: target.total_days,
+          availableDays: bal ? bal.available_days : 0,
+        });
+        if (!check.allowed) {
+          return { ok: false, error: check.reason };
         }
       }
 
@@ -293,6 +322,7 @@ export function AppProvider({ children }) {
                 reviewer_id: currentUser.id,
                 review_comment: comment.trim() || (decision === 'Approved' ? 'Approved.' : null),
                 reviewed_at: new Date().toISOString(),
+                balance_deducted: decision === 'Approved' ? true : Boolean(r.balance_deducted),
               }
             : r
         );
@@ -453,42 +483,111 @@ export function AppProvider({ children }) {
   );
 
   const addLeaveType = useCallback(
-    ({ name, code, defaultQuota, isPaid, carryForwardMax, description }) => {
-      const cleanName = name.trim();
-      const cleanCode = code.trim().toUpperCase();
-      const quota = Number(defaultQuota);
-      const carry = Number(carryForwardMax || 0);
-      if (cleanName.length < 2 || !cleanCode || !Number.isFinite(quota) || quota < 0) {
-        return { ok: false, error: 'Valid leave type name, code, and non-negative quota are required.' };
+    (payload) => {
+      if (currentUser.role !== 'hr_admin') {
+        return { ok: false, error: 'Only HR Administrators can add leave types.' };
       }
-      if (
-        store.leaveTypes.some(
-          (lt) => lt.name.toLowerCase() === cleanName.toLowerCase() || lt.code === cleanCode
-        )
-      ) {
-        return { ok: false, error: 'Leave type name or code already exists.' };
+      const validation = validateLeaveTypeInput(payload, store.leaveTypes);
+      if (!validation.valid) {
+        return { ok: false, error: validation.error };
       }
+      const { name, code, defaultQuota, carryForwardMax, description } = validation.data;
       const nextId = store.leaveTypes.reduce((m, t) => Math.max(m, t.id), 0) + 1;
+      const newLeaveType = {
+        id: nextId,
+        name,
+        code,
+        default_quota: defaultQuota,
+        is_paid: payload.isPaid ? 1 : 0,
+        carry_forward_max: carryForwardMax,
+        description,
+        color_token: 'teal',
+        is_active: 1,
+      };
+      setStore((prev) => {
+        // Initialize current-year leave_balances for every existing employee
+        const newBalances = prev.users.map((u, idx) => ({
+          id: Date.now() + idx,
+          user_id: u.id,
+          leave_type_id: nextId,
+          year: DEMO_YEAR,
+          allocated_days: defaultQuota,
+          used_days: 0,
+          carried_forward_days: 0,
+          notes: 'Auto-initialized for new leave type',
+        }));
+        return {
+          ...prev,
+          leaveTypes: [...prev.leaveTypes, newLeaveType],
+          leaveBalances: [...prev.leaveBalances, ...newBalances],
+        };
+      });
+      return { ok: true, data: newLeaveType };
+    },
+    [store.leaveTypes, currentUser]
+  );
+
+  const updateLeaveType = useCallback(
+    (leaveTypeId, payload) => {
+      if (currentUser.role !== 'hr_admin') {
+        return { ok: false, error: 'Only HR Administrators can edit leave types.' };
+      }
+      const existing = store.leaveTypes.find((lt) => lt.id === leaveTypeId);
+      if (!existing) {
+        return { ok: false, error: 'Leave type not found.' };
+      }
+      const validation = validateLeaveTypeInput(payload, store.leaveTypes, leaveTypeId);
+      if (!validation.valid) {
+        return { ok: false, error: validation.error };
+      }
+      const { name, code, defaultQuota, carryForwardMax, description } = validation.data;
       setStore((prev) => ({
         ...prev,
-        leaveTypes: [
-          ...prev.leaveTypes,
-          {
-            id: nextId,
-            name: cleanName,
-            code: cleanCode,
-            default_quota: quota,
-            is_paid: isPaid ? 1 : 0,
-            carry_forward_max: Math.max(0, carry),
-            description: description.trim(),
-            color_token: 'teal',
-            is_active: 1,
-          },
-        ],
+        leaveTypes: prev.leaveTypes.map((lt) =>
+          lt.id === leaveTypeId
+            ? {
+                ...lt,
+                name,
+                code,
+                default_quota: defaultQuota,
+                is_paid: payload.isPaid ? 1 : 0,
+                carry_forward_max: carryForwardMax,
+                description,
+              }
+            : lt
+        ),
+        leaveBalances: prev.leaveBalances.map((b) =>
+          b.leave_type_id === leaveTypeId &&
+          b.year === DEMO_YEAR &&
+          Number(b.allocated_days) === Number(existing.default_quota)
+            ? { ...b, allocated_days: defaultQuota }
+            : b
+        ),
       }));
       return { ok: true };
     },
-    [store.leaveTypes]
+    [store.leaveTypes, currentUser]
+  );
+
+  const toggleLeaveTypeActive = useCallback(
+    (leaveTypeId) => {
+      if (currentUser.role !== 'hr_admin') {
+        return { ok: false, error: 'Only HR Administrators can activate or deactivate leave types.' };
+      }
+      const existing = store.leaveTypes.find((lt) => lt.id === leaveTypeId);
+      if (!existing) {
+        return { ok: false, error: 'Leave type not found.' };
+      }
+      const nextActive = existing.is_active ? 0 : 1;
+      setStore((prev) => ({
+        ...prev,
+        leaveTypes: prev.leaveTypes.map((lt) =>
+          lt.id === leaveTypeId ? { ...lt, is_active: nextActive } : lt
+        ),
+      }));
+      return { ok: true, isActive: Boolean(nextActive), name: existing.name };
+    },
+    [store.leaveTypes, currentUser]
   );
 
   const addHoliday = useCallback(
@@ -632,6 +731,8 @@ export function AppProvider({ children }) {
     addEmployee,
     deleteEmployee,
     addLeaveType,
+    updateLeaveType,
+    toggleLeaveTypeActive,
     addHoliday,
     deleteHoliday,
     updateLeaveBalance,

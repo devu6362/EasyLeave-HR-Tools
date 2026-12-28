@@ -62,6 +62,18 @@ export function createLeaveRequestController(pool) {
       }
       const { leaveTypeId, startDate, endDate, reason } = validation.data;
 
+      // Ensure the requested leave type exists and is active
+      const [leaveTypeRows] = await pool.execute(
+        `SELECT id, name, is_active FROM leave_types WHERE id = ? LIMIT 1`,
+        [leaveTypeId]
+      );
+      if (leaveTypeRows.length > 0 && !leaveTypeRows[0].is_active) {
+        throw new AppError(
+          `Leave type "${leaveTypeRows[0].name}" is inactive and cannot be requested.`,
+          400
+        );
+      }
+
       // Load public holidays within range for accurate business-day calculation
       const [holidays] = await pool.execute(
         `SELECT holiday_date FROM holidays
@@ -155,7 +167,7 @@ export function createLeaveRequestController(pool) {
         await conn.beginTransaction();
 
         const [rows] = await conn.execute(
-          `SELECT id, user_id, leave_type_id, start_date, total_days, status
+          `SELECT id, user_id, leave_type_id, start_date, total_days, status, balance_deducted
            FROM leave_requests WHERE id = ? FOR UPDATE`,
           [id]
         );
@@ -175,7 +187,11 @@ export function createLeaveRequestController(pool) {
           throw new AppError(transition.reason, 403);
         }
 
+        let balanceDeducted = existing.balance_deducted ? 1 : 0;
         if (nextStatus === 'Approved') {
+          if (balanceDeducted) {
+            throw new AppError('Balance has already been deducted for this request.', 409);
+          }
           const requestYear = Number(String(existing.start_date).slice(0, 4));
           const [balanceRows] = await conn.execute(
             `SELECT id, allocated_days, used_days, carried_forward_days
@@ -198,15 +214,16 @@ export function createLeaveRequestController(pool) {
               `UPDATE leave_balances SET used_days = used_days + ? WHERE id = ?`,
               [existing.total_days, balanceRows[0].id]
             );
+            balanceDeducted = 1;
           }
         }
 
         const reviewerId = nextStatus === 'Cancelled' ? null : req.user.id;
         await conn.execute(
           `UPDATE leave_requests
-           SET status = ?, reviewer_id = ?, review_comment = ?, reviewed_at = NOW()
+           SET status = ?, reviewer_id = ?, review_comment = ?, balance_deducted = ?, reviewed_at = NOW()
            WHERE id = ?`,
-          [nextStatus, reviewerId, reviewComment, id]
+          [nextStatus, reviewerId, reviewComment, balanceDeducted, id]
         );
 
         await conn.commit();

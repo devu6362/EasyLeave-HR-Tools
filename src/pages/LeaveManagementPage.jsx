@@ -53,9 +53,19 @@ export default function LeaveManagementPage() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [cancelTarget, setCancelTarget] = useState(null);
 
+  const activeLeaveTypes = useMemo(
+    () => store.leaveTypes.filter((lt) => lt.is_active),
+    [store.leaveTypes]
+  );
+
+  const effectiveLeaveTypeId = useMemo(() => {
+    const match = activeLeaveTypes.find((lt) => String(lt.id) === String(form.leaveTypeId));
+    return match ? String(match.id) : activeLeaveTypes[0] ? String(activeLeaveTypes[0].id) : '';
+  }, [activeLeaveTypes, form.leaveTypeId]);
+
   const balances = getBalancesForUser(currentUser.id, DEMO_YEAR);
   const selectedBalance = balances.find(
-    (b) => b.leave_type_id === Number(form.leaveTypeId)
+    (b) => b.leave_type_id === Number(effectiveLeaveTypeId)
   );
 
   const durationInfo = useMemo(() => {
@@ -86,7 +96,7 @@ export default function LeaveManagementPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     setFormError('');
-    const result = submitLeaveRequest(form);
+    const result = submitLeaveRequest({ ...form, leaveTypeId: effectiveLeaveTypeId });
     if (!result.ok) {
       setFormError(result.error);
       showToast(result.error, 'error');
@@ -152,20 +162,18 @@ export default function LeaveManagementPage() {
               </label>
               <select
                 id="leave-type-select"
-                value={form.leaveTypeId}
+                value={effectiveLeaveTypeId}
                 onChange={(e) => setForm((p) => ({ ...p, leaveTypeId: e.target.value }))}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
               >
-                {store.leaveTypes
-                  .filter((lt) => lt.is_active)
-                  .map((lt) => {
-                    const bal = balances.find((b) => b.leave_type_id === lt.id);
-                    return (
-                      <option key={lt.id} value={lt.id}>
-                        {lt.name} ({bal ? bal.available_days : lt.default_quota} days available)
-                      </option>
-                    );
-                  })}
+                {activeLeaveTypes.map((lt) => {
+                  const bal = balances.find((b) => b.leave_type_id === lt.id);
+                  return (
+                    <option key={lt.id} value={lt.id}>
+                      {lt.name} ({bal ? bal.available_days : lt.default_quota} days available)
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

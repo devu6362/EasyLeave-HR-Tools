@@ -10,6 +10,11 @@ import {
   Trash2,
   ShieldAlert,
   RotateCcw,
+  Pencil,
+  Power,
+  AlertCircle,
+  Save,
+  X,
 } from 'lucide-react';
 import PlaceholderBadge from '../components/PlaceholderBadge';
 import { useApp } from '../context/AppContext';
@@ -40,6 +45,8 @@ export default function HRAdminPage() {
     addDepartment,
     deleteDepartment,
     addLeaveType,
+    updateLeaveType,
+    toggleLeaveTypeActive,
     addHoliday,
     deleteHoliday,
     updateLeaveBalance,
@@ -69,6 +76,8 @@ export default function HRAdminPage() {
     isPaid: true,
     description: '',
   });
+  const [editingTypeId, setEditingTypeId] = useState(null);
+  const [typeFormError, setTypeFormError] = useState('');
   const [holidayForm, setHolidayForm] = useState({
     name: '',
     holidayDate: '',
@@ -497,74 +506,207 @@ export default function HRAdminPage() {
       {activeTab === 'leave-types' && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:col-span-8">
-            {store.leaveTypes.map((lt) => (
-              <div key={lt.id} className="card-surface p-5">
-                <div className="flex items-center justify-between gap-2">
+            {store.leaveTypes.map((lt) => {
+              const isActiveType = Boolean(lt.is_active);
+              const isEditingThis = editingTypeId === lt.id;
+              return (
+                <article
+                  key={lt.id}
+                  className={`card-surface flex flex-col justify-between p-5 transition-colors ${
+                    isEditingThis
+                      ? 'border-teal-500 ring-2 ring-teal-500/20'
+                      : !isActiveType
+                        ? 'opacity-75 bg-slate-50/70'
+                        : ''
+                  }`}
+                >
                   <div>
-                    <span className="font-mono text-[11px] font-bold text-teal-700">
-                      {lt.code}
-                    </span>
-                    <h3 className="font-display text-base font-bold text-slate-900">
-                      {lt.name}
-                    </h3>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-[11px] font-bold text-teal-700">
+                          {lt.code}
+                        </span>
+                        <h3 className="font-display text-base font-bold text-slate-900">
+                          {lt.name}
+                        </h3>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <PlaceholderBadge variant={lt.is_paid ? 'emerald' : 'slate'}>
+                          {lt.is_paid ? 'Paid' : 'Unpaid'}
+                        </PlaceholderBadge>
+                        <PlaceholderBadge variant={isActiveType ? 'teal' : 'rose'}>
+                          {isActiveType ? 'Active' : 'Inactive'}
+                        </PlaceholderBadge>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-500">
+                      {lt.description || 'No policy description provided.'}
+                    </p>
                   </div>
-                  <PlaceholderBadge variant={lt.is_paid ? 'emerald' : 'slate'}>
-                    {lt.is_paid ? 'Paid' : 'Unpaid'}
-                  </PlaceholderBadge>
-                </div>
-                <p className="mt-2 text-xs text-slate-500">{lt.description}</p>
-                <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                  <span>
-                    Quota: <strong className="text-slate-900">{lt.default_quota}d/yr</strong>
-                  </span>
-                  <span>
-                    Carry-forward:{' '}
-                    <strong className="text-slate-900">{lt.carry_forward_max}d</strong>
-                  </span>
-                </div>
-              </div>
-            ))}
+
+                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                    <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+                      <span>
+                        Quota: <strong className="text-slate-900">{lt.default_quota}d/yr</strong>
+                      </span>
+                      <span>
+                        Carry-forward:{' '}
+                        <strong className="text-slate-900">{lt.carry_forward_max}d</strong>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!isAdmin}
+                        onClick={() => {
+                          setTypeFormError('');
+                          setEditingTypeId(lt.id);
+                          setTypeForm({
+                            name: lt.name,
+                            code: lt.code,
+                            defaultQuota: String(lt.default_quota),
+                            carryForwardMax: String(lt.carry_forward_max ?? 0),
+                            isPaid: Boolean(lt.is_paid),
+                            description: lt.description || '',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!isAdmin}
+                        onClick={() => {
+                          const res = toggleLeaveTypeActive(lt.id);
+                          if (!res.ok) {
+                            showToast(res.error, 'error');
+                            return;
+                          }
+                          showToast(
+                            `${res.name} ${res.isActive ? 'activated' : 'deactivated'}.`,
+                            res.isActive ? 'success' : 'info'
+                          );
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
+                          isActiveType
+                            ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        }`}
+                      >
+                        <Power className="h-3 w-3" />
+                        {isActiveType ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </section>
 
           <section className="card-surface p-5 xl:col-span-4">
-            <h3 className="font-display text-sm font-bold text-slate-900">
-              Add Leave Type
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-slate-900">
+                {editingTypeId ? 'Edit Leave Type' : 'Add Leave Type'}
+              </h3>
+              {editingTypeId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTypeId(null);
+                    setTypeFormError('');
+                    setTypeForm({
+                      name: '',
+                      code: '',
+                      defaultQuota: '5',
+                      carryForwardMax: '0',
+                      isPaid: true,
+                      description: '',
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+                >
+                  <X className="h-3 w-3" />
+                  Cancel
+                </button>
+              )}
+            </div>
+
             <form
+              noValidate
               className="mt-4 space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                handleAction(addLeaveType(typeForm), 'Leave type added.', () =>
-                  setTypeForm({
-                    name: '',
-                    code: '',
-                    defaultQuota: '5',
-                    carryForwardMax: '0',
-                    isPaid: true,
-                    description: '',
-                  })
+                setTypeFormError('');
+                const result = editingTypeId
+                  ? updateLeaveType(editingTypeId, typeForm)
+                  : addLeaveType(typeForm);
+                if (!result.ok) {
+                  setTypeFormError(result.error);
+                  showToast(result.error, 'error');
+                  return;
+                }
+                showToast(
+                  editingTypeId
+                    ? `Leave type "${typeForm.name.trim()}" updated.`
+                    : `Leave type "${typeForm.name.trim()}" added and initialized for employees.`,
+                  'success'
                 );
+                setEditingTypeId(null);
+                setTypeForm({
+                  name: '',
+                  code: '',
+                  defaultQuota: '5',
+                  carryForwardMax: '0',
+                  isPaid: true,
+                  description: '',
+                });
               }}
             >
+              {typeFormError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-800"
+                >
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                  <span>{typeFormError}</span>
+                </div>
+              )}
+
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
-                  <label className="text-[11px] font-semibold text-slate-600">Name</label>
+                  <label htmlFor="lt-name" className="text-[11px] font-semibold text-slate-600">
+                    Name
+                  </label>
                   <input
+                    id="lt-name"
                     required
                     disabled={!isAdmin}
                     value={typeForm.name}
-                    onChange={(e) => setTypeForm((p) => ({ ...p, name: e.target.value }))}
+                    onChange={(e) => {
+                      setTypeFormError('');
+                      setTypeForm((p) => ({ ...p, name: e.target.value }));
+                    }}
                     placeholder="Bereavement Leave"
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs disabled:bg-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Code</label>
+                  <label htmlFor="lt-code" className="text-[11px] font-semibold text-slate-600">
+                    Code
+                  </label>
                   <input
+                    id="lt-code"
                     required
                     disabled={!isAdmin}
                     value={typeForm.code}
-                    onChange={(e) => setTypeForm((p) => ({ ...p, code: e.target.value }))}
+                    onChange={(e) => {
+                      setTypeFormError('');
+                      setTypeForm((p) => ({ ...p, code: e.target.value }));
+                    }}
                     placeholder="BL"
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs disabled:bg-slate-50"
                   />
@@ -572,24 +714,34 @@ export default function HRAdminPage() {
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Annual Quota</label>
+                  <label htmlFor="lt-quota" className="text-[11px] font-semibold text-slate-600">
+                    Annual Quota
+                  </label>
                   <input
+                    id="lt-quota"
                     type="number"
-                    min="0"
                     disabled={!isAdmin}
                     value={typeForm.defaultQuota}
-                    onChange={(e) => setTypeForm((p) => ({ ...p, defaultQuota: e.target.value }))}
+                    onChange={(e) => {
+                      setTypeFormError('');
+                      setTypeForm((p) => ({ ...p, defaultQuota: e.target.value }));
+                    }}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs disabled:bg-slate-50"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-600">Carry Forward</label>
+                  <label htmlFor="lt-carry" className="text-[11px] font-semibold text-slate-600">
+                    Carry Forward
+                  </label>
                   <input
+                    id="lt-carry"
                     type="number"
-                    min="0"
                     disabled={!isAdmin}
                     value={typeForm.carryForwardMax}
-                    onChange={(e) => setTypeForm((p) => ({ ...p, carryForwardMax: e.target.value }))}
+                    onChange={(e) => {
+                      setTypeFormError('');
+                      setTypeForm((p) => ({ ...p, carryForwardMax: e.target.value }));
+                    }}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs disabled:bg-slate-50"
                   />
                 </div>
@@ -605,8 +757,11 @@ export default function HRAdminPage() {
                 Paid leave category
               </label>
               <div>
-                <label className="text-[11px] font-semibold text-slate-600">Description</label>
+                <label htmlFor="lt-desc" className="text-[11px] font-semibold text-slate-600">
+                  Description
+                </label>
                 <input
+                  id="lt-desc"
                   disabled={!isAdmin}
                   value={typeForm.description}
                   onChange={(e) => setTypeForm((p) => ({ ...p, description: e.target.value }))}
@@ -619,8 +774,8 @@ export default function HRAdminPage() {
                 disabled={!isAdmin}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Save Leave Type
+                {editingTypeId ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {editingTypeId ? 'Update Leave Type' : 'Save Leave Type'}
               </button>
             </form>
           </section>

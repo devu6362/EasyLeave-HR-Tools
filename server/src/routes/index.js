@@ -58,6 +58,7 @@ export function buildApiRouter(pool) {
   router.get('/leave-types', authenticate, asyncHandler(leaveTypes.list));
   router.post('/leave-types', authenticate, requireRole('hr_admin'), asyncHandler(leaveTypes.create));
   router.put('/leave-types/:id', authenticate, requireRole('hr_admin'), asyncHandler(leaveTypes.update));
+  router.patch('/leave-types/:id/status', authenticate, requireRole('hr_admin'), asyncHandler(leaveTypes.toggleStatus));
 
   router.get('/leave-balances', authenticate, asyncHandler(leaveBalances.list));
   router.put('/leave-balances', authenticate, requireRole('hr_admin'), asyncHandler(leaveBalances.upsert));

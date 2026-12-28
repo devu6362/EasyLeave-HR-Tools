@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS leave_requests (
   total_days DECIMAL(5,1) NOT NULL,
   reason VARCHAR(500) NOT NULL,
   status ENUM('Pending', 'Approved', 'Rejected', 'Cancelled') NOT NULL DEFAULT 'Pending',
+  balance_deducted TINYINT(1) NOT NULL DEFAULT 0,
   reviewer_id INT UNSIGNED DEFAULT NULL,
   review_comment VARCHAR(500) DEFAULT NULL,
   reviewed_at TIMESTAMP NULL DEFAULT NULL,

@@ -9,7 +9,7 @@ import { INTERNSHIP_WEEKS_SEED } from '../data/internshipPlan.js';
  * swapped in cleanly once configured and tested.
  */
 
-const STORAGE_KEY = 'easyleave_internship_dashboard_v1';
+const STORAGE_KEY = 'easyleave_internship_dashboard_v2';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 export const ALLOWED_EXTENSIONS = [
