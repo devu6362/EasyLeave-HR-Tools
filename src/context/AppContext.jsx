@@ -230,20 +230,49 @@ export function AppProvider({ children }) {
         total_days: totalDays,
         reason: trimmedReason,
         status: 'Pending',
+        balance_deducted: false,
         reviewer_id: null,
         review_comment: null,
         reviewed_at: null,
         created_at: new Date().toISOString(),
       };
 
-      setStore((prev) => ({
-        ...prev,
-        leaveRequests: [newReq, ...prev.leaveRequests],
-      }));
+      const assignedManager = currentUser.manager_id
+        ? getUserById(currentUser.manager_id)
+        : store.users.find((u) => u.role === 'hr_admin');
+      const notifEntry = assignedManager
+        ? {
+            id: `notif-${nextId}-submitted`,
+            leave_request_id: nextId,
+            request_code: requestCode,
+            event_type: 'submitted',
+            recipient_name: assignedManager.full_name,
+            recipient_email: assignedManager.email,
+            subject: `[EasyLeave] New Leave Request ${requestCode} from ${currentUser.full_name}`,
+            summary: `${targetLeaveType.name} · ${startDate} to ${endDate} (${totalDays}d)`,
+            status: 'Simulated (SMTP Not Configured)',
+            created_at: new Date().toISOString(),
+          }
+        : null;
 
-      return { ok: true, data: newReq };
+      setStore((prev) => {
+        const existingNotifs = prev.emailNotifications || [];
+        const hasDup =
+          notifEntry &&
+          existingNotifs.some(
+            (n) => n.leave_request_id === nextId && n.event_type === 'submitted'
+          );
+        return {
+          ...prev,
+          leaveRequests: [newReq, ...prev.leaveRequests],
+          emailNotifications:
+            notifEntry && !hasDup ? [notifEntry, ...existingNotifs] : existingNotifs,
+        };
+      });
+
+      return { ok: true, data: newReq, notification: notifEntry };
     },
-    [store.leaveRequests, currentUser, publicHolidayDates, getLeaveTypeById, getBalancesForUser]
+    [store.leaveRequests, store.users, currentUser, publicHolidayDates, getLeaveTypeById, getUserById, getBalancesForUser]
   );
 
   // Module 2: Cancel pending request (owner or HR admin)
@@ -291,6 +320,19 @@ export function AppProvider({ children }) {
 
       const target = store.leaveRequests.find((r) => r.id === requestId);
       if (!target) return { ok: false, error: 'Leave request not found.' };
+      if (target.user_id === currentUser.id) {
+        return {
+          ok: false,
+          error: 'You cannot approve or reject your own leave request.',
+        };
+      }
+      const requester = getUserById(target.user_id);
+      if (currentUser.role === 'manager' && requester?.manager_id !== currentUser.id) {
+        return {
+          ok: false,
+          error: 'Authorization denied: you can only review requests from your assigned team.',
+        };
+      }
       if (target.status !== 'Pending') {
         return { ok: false, error: `Request is already ${target.status}.` };
       }
@@ -361,16 +403,42 @@ export function AppProvider({ children }) {
           }
         }
 
+        const eventType = decision === 'Approved' ? 'approved' : 'rejected';
+        const existingNotifs = prev.emailNotifications || [];
+        const hasDup = existingNotifs.some(
+          (n) => n.leave_request_id === target.id && n.event_type === eventType
+        );
+        const empObj = prev.users.find((u) => u.id === target.user_id);
+        const ltObj = prev.leaveTypes.find((t) => t.id === target.leave_type_id);
+        const decisionNotif =
+          empObj && !hasDup
+            ? {
+                id: `notif-${target.id}-${eventType}`,
+                leave_request_id: target.id,
+                request_code: target.request_code,
+                event_type: eventType,
+                recipient_name: empObj.full_name,
+                recipient_email: empObj.email,
+                subject: `[EasyLeave] Leave Request ${target.request_code} ${decision}`,
+                summary: `${ltObj?.name || 'Leave'} · ${target.start_date} to ${target.end_date} (${target.total_days}d)${comment.trim() ? ` · Note: ${comment.trim()}` : ''}`,
+                status: 'Simulated (SMTP Not Configured)',
+                created_at: new Date().toISOString(),
+              }
+            : null;
+
         return {
           ...prev,
           leaveRequests: updatedRequests,
           leaveBalances: updatedBalances,
+          emailNotifications: decisionNotif
+            ? [decisionNotif, ...existingNotifs]
+            : existingNotifs,
         };
       });
 
       return { ok: true };
     },
-    [store.leaveRequests, currentUser, getBalancesForUser]
+    [store.leaveRequests, currentUser, getBalancesForUser, getUserById]
   );
 
   // Module 4: HR Admin CRUD helpers

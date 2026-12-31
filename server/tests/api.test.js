@@ -52,12 +52,18 @@ function createMockPool({ failHealth = false, inactiveLeaveType = false, already
         release() {},
         async execute(sql, params = []) {
           capturedQueries.push({ sql, params });
-          if (sql.includes('FROM leave_requests WHERE id = ? FOR UPDATE')) {
+          if (sql.includes('WHERE lr.id = ? FOR UPDATE') || sql.includes('FROM leave_requests WHERE id = ? FOR UPDATE')) {
             return [[{
               id: 1,
+              request_code: 'LR-1042',
               user_id: 3,
+              manager_id: 2,
               leave_type_id: 1,
+              leave_type_name: 'Annual Leave',
+              employee_name: 'Aarav Sharma',
+              employee_email: 'aarav.sharma@indigohr.demo',
               start_date: '2027-01-12',
+              end_date: '2027-01-14',
               total_days: 3,
               status: 'Pending',
               balance_deducted: alreadyDeducted ? 1 : 0,

@@ -318,6 +318,7 @@ export function buildInitialDemoState() {
     leaveBalances: INITIAL_LEAVE_BALANCES,
     leaveRequests: INITIAL_LEAVE_REQUESTS,
     holidays: INITIAL_HOLIDAYS,
+    emailNotifications: [],
     submissions: {},
   };
 }

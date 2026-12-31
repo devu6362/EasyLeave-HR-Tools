@@ -10,18 +10,22 @@ import { createLeaveBalanceController } from '../controllers/leaveBalanceControl
 import { createLeaveRequestController } from '../controllers/leaveRequestController.js';
 import { createHolidayController } from '../controllers/holidayController.js';
 import { createReportController } from '../controllers/reportController.js';
+import { createNotificationController } from '../controllers/notificationController.js';
+import { createEmailService } from '../services/emailService.js';
 
-export function buildApiRouter(pool) {
+export function buildApiRouter(pool, { emailTransporter = null } = {}) {
   const router = Router();
+  const emailService = createEmailService({ pool, customTransporter: emailTransporter });
 
   const auth = createAuthController(pool);
   const departments = createDepartmentController(pool);
   const employees = createEmployeeController(pool);
   const leaveTypes = createLeaveTypeController(pool);
   const leaveBalances = createLeaveBalanceController(pool);
-  const leaveRequests = createLeaveRequestController(pool);
+  const leaveRequests = createLeaveRequestController(pool, emailService);
   const holidays = createHolidayController(pool);
   const reports = createReportController(pool);
+  const notifications = createNotificationController(pool);
 
   // Public health endpoint (honestly reports live MySQL connectivity)
   router.get(
@@ -64,8 +68,11 @@ export function buildApiRouter(pool) {
   router.put('/leave-balances', authenticate, requireRole('hr_admin'), asyncHandler(leaveBalances.upsert));
 
   router.get('/leave-requests', authenticate, asyncHandler(leaveRequests.list));
+  router.get('/leave-requests/:id', authenticate, asyncHandler(leaveRequests.getById));
   router.post('/leave-requests', authenticate, asyncHandler(leaveRequests.create));
   router.patch('/leave-requests/:id/status', authenticate, asyncHandler(leaveRequests.updateStatus));
+
+  router.get('/notifications/email-logs', authenticate, asyncHandler(notifications.listEmailLogs));
 
   router.get('/holidays', authenticate, asyncHandler(holidays.list));
   router.post('/holidays', authenticate, requireRole('hr_admin'), asyncHandler(holidays.create));

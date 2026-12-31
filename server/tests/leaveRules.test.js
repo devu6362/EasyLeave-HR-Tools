@@ -49,9 +49,12 @@ test('validateLeaveRequestInput rejects invalid payloads and accepts valid ones'
   assert.equal(valid.errors.length, 0);
 });
 
-test('canTransitionStatus enforces role and state transition rules', () => {
+test('canTransitionStatus enforces role, self-approval block, and state transition rules', () => {
   assert.equal(canTransitionStatus('Pending', 'Approved', 'employee', true).allowed, false);
   assert.equal(canTransitionStatus('Pending', 'Approved', 'manager', false).allowed, true);
+  assert.equal(canTransitionStatus('Pending', 'Approved', 'manager', true).allowed, false);
+  assert.equal(canTransitionStatus('Pending', 'Rejected', 'manager', true).allowed, false);
+  assert.equal(canTransitionStatus('Pending', 'Approved', 'hr_admin', true).allowed, false);
   assert.equal(canTransitionStatus('Pending', 'Rejected', 'hr_admin', false).allowed, true);
   assert.equal(canTransitionStatus('Pending', 'Cancelled', 'employee', true).allowed, true);
   assert.equal(canTransitionStatus('Pending', 'Cancelled', 'employee', false).allowed, false);

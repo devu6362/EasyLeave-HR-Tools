@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Users,
   Eye,
+  Mail,
 } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import PlaceholderBadge from '../components/PlaceholderBadge';
@@ -39,7 +40,10 @@ export default function ManagerDashboardPage() {
 
   const [tab, setTab] = useState('Pending');
   const [reviewModal, setReviewModal] = useState(null); // { request, decision }
+  const [detailRequest, setDetailRequest] = useState(null);
   const [comment, setComment] = useState('');
+
+  const emailLogs = store.emailNotifications || [];
 
   const canReview = currentUser.role === 'manager' || currentUser.role === 'hr_admin';
 
@@ -290,24 +294,53 @@ export default function ManagerDashboardPage() {
                     )}
 
                     {req.status === 'Pending' && (
-                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/70 pt-3">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3">
                         <button
                           type="button"
-                          onClick={() => openReview(req, 'Rejected')}
-                          disabled={!canReview}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={() => setDetailRequest(req)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700"
                         >
-                          <XCircle className="h-3.5 w-3.5" />
-                          Reject
+                          <Eye className="h-3 w-3" />
+                          Details
                         </button>
+
+                        {req.user_id === currentUser.id ? (
+                          <PlaceholderBadge variant="amber">
+                            Cannot approve own request
+                          </PlaceholderBadge>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openReview(req, 'Rejected')}
+                              disabled={!canReview}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openReview(req, 'Approved')}
+                              disabled={!canReview}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Approve
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {req.status !== 'Pending' && (
+                      <div className="mt-3 flex justify-end border-t border-slate-200/70 pt-2.5">
                         <button
                           type="button"
-                          onClick={() => openReview(req, 'Approved')}
-                          disabled={!canReview}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          onClick={() => setDetailRequest(req)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve
+                          <Eye className="h-3 w-3" />
+                          View Details
                         </button>
                       </div>
                     )}
@@ -375,7 +408,124 @@ export default function ManagerDashboardPage() {
             )}
           </div>
         </section>
+        {/* Email Notification Log Panel (Week 3) */}
+        <section className="card-surface p-5 sm:p-6 xl:col-span-12">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <Mail className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-bold text-slate-900">
+                  Email Notification Log ({emailLogs.length})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Tracks submission, approval &amp; rejection emails (duplicate events prevented).
+                </p>
+              </div>
+            </div>
+            <PlaceholderBadge variant="amber">
+              Simulated Local Demo · SMTP Not Configured
+            </PlaceholderBadge>
+          </div>
+
+          {emailLogs.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center text-xs text-slate-500">
+              No email notifications logged yet. Submit, approve, or reject a leave request to record notification events.
+            </p>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-2.5">Request</th>
+                    <th className="px-3 py-2.5">Event</th>
+                    <th className="px-3 py-2.5">Recipient</th>
+                    <th className="px-3 py-2.5">Subject</th>
+                    <th className="px-4 py-2.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {emailLogs.slice(0, 10).map((log) => (
+                    <tr key={log.id} className="hover:bg-teal-50/30">
+                      <td className="px-4 py-2.5 font-mono font-bold text-teal-700">
+                        {log.request_code}
+                      </td>
+                      <td className="px-3 py-2.5 capitalize font-semibold text-slate-700">
+                        {log.event_type}
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-600">
+                        {log.recipient_name} ({log.recipient_email})
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-700">{log.subject}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <PlaceholderBadge variant="amber">
+                          Simulated
+                        </PlaceholderBadge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
+
+      {/* Leave Request Details Modal */}
+      <ConfirmModal
+        isOpen={Boolean(detailRequest)}
+        title={detailRequest ? `Leave Request ${detailRequest.request_code}` : ''}
+        description={
+          detailRequest
+            ? `${detailRequest.employee_name} · ${detailRequest.job_title} (${detailRequest.department_name})`
+            : ''
+        }
+        confirmLabel="Close"
+        cancelLabel="Dismiss"
+        confirmVariant="teal"
+        onConfirm={() => setDetailRequest(null)}
+        onClose={() => setDetailRequest(null)}
+      >
+        {detailRequest && (
+          <div className="space-y-2.5 text-xs text-slate-700">
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3">
+              <div><span className="text-slate-400">Leave Type:</span> <strong className="block text-slate-900">{detailRequest.leave_type_name}</strong></div>
+              <div><span className="text-slate-400">Status:</span> <strong className="block text-slate-900">{detailRequest.status}</strong></div>
+              <div><span className="text-slate-400">Dates:</span> <strong className="block text-slate-900">{formatDateRange(detailRequest.start_date, detailRequest.end_date)}</strong></div>
+              <div><span className="text-slate-400">Duration:</span> <strong className="block text-slate-900">{detailRequest.total_days} working day(s)</strong></div>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="font-semibold text-slate-800">Reason</p>
+              <p className="mt-1 text-slate-600">{detailRequest.reason}</p>
+            </div>
+            {detailRequest.review_comment && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="font-semibold text-slate-800">
+                  Reviewer Decision ({detailRequest.reviewer_name || 'Manager'})
+                </p>
+                <p className="mt-1 text-slate-600">{detailRequest.review_comment}</p>
+              </div>
+            )}
+            <div className="rounded-xl border border-teal-100 bg-teal-50/60 p-3">
+              <p className="font-semibold text-teal-900">Notification Events</p>
+              {emailLogs.filter((l) => l.leave_request_id === detailRequest.id).length === 0 ? (
+                <p className="mt-1 text-[11px] text-teal-800">No notification logged for this seed request.</p>
+              ) : (
+                <ul className="mt-1 space-y-1 text-[11px] text-teal-800">
+                  {emailLogs
+                    .filter((l) => l.leave_request_id === detailRequest.id)
+                    .map((l) => (
+                      <li key={l.id}>
+                        <strong className="capitalize">{l.event_type}</strong> → {l.recipient_email} ({l.status})
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </ConfirmModal>
 
       {/* Review Confirmation Modal with Comment */}
       <ConfirmModal

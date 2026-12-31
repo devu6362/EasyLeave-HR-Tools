@@ -9,7 +9,7 @@ import {
   VALID_STATUSES,
 } from '../utils/leaveRules.js';
 
-export function createLeaveRequestController(pool) {
+export function createLeaveRequestController(pool, emailService = null) {
   return {
     async list(req, res) {
       const status = req.query.status ? String(req.query.status) : null;
@@ -21,9 +21,15 @@ export function createLeaveRequestController(pool) {
       if (req.user.role === 'employee' || scope === 'mine') {
         conditions.push('lr.user_id = ?');
         params.push(req.user.id);
-      } else if (req.user.role === 'manager' && scope === 'team') {
-        conditions.push('u.manager_id = ?');
-        params.push(req.user.id);
+      } else if (req.user.role === 'manager') {
+        if (scope === 'team') {
+          conditions.push('u.manager_id = ?');
+          params.push(req.user.id);
+        } else {
+          // Managers see only their assigned team + their own requests
+          conditions.push('(u.manager_id = ? OR lr.user_id = ?)');
+          params.push(req.user.id, req.user.id);
+        }
       }
 
       if (status) {
@@ -37,10 +43,10 @@ export function createLeaveRequestController(pool) {
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
       const [rows] = await pool.execute(
         `SELECT lr.id, lr.request_code, lr.user_id, u.full_name AS employee_name,
-                u.employee_code, u.job_title, d.name AS department_name,
+                u.employee_code, u.job_title, u.manager_id, d.name AS department_name,
                 lr.leave_type_id, lt.name AS leave_type_name, lt.code AS leave_type_code,
                 lr.start_date, lr.end_date, lr.total_days, lr.reason, lr.status,
-                lr.reviewer_id, r.full_name AS reviewer_name,
+                lr.balance_deducted, lr.reviewer_id, r.full_name AS reviewer_name,
                 lr.review_comment, lr.reviewed_at, lr.created_at
          FROM leave_requests lr
          INNER JOIN users u ON u.id = lr.user_id
@@ -55,6 +61,38 @@ export function createLeaveRequestController(pool) {
       return sendSuccess(res, rows, 'Leave requests fetched.');
     },
 
+    async getById(req, res) {
+      const id = parsePositiveInt(req.params.id, 'leave request ID');
+      const [rows] = await pool.execute(
+        `SELECT lr.id, lr.request_code, lr.user_id, u.full_name AS employee_name,
+                u.email AS employee_email, u.employee_code, u.job_title, u.manager_id,
+                d.name AS department_name, lr.leave_type_id, lt.name AS leave_type_name,
+                lt.code AS leave_type_code, lr.start_date, lr.end_date, lr.total_days,
+                lr.reason, lr.status, lr.balance_deducted, lr.reviewer_id,
+                r.full_name AS reviewer_name, lr.review_comment, lr.reviewed_at, lr.created_at
+         FROM leave_requests lr
+         INNER JOIN users u ON u.id = lr.user_id
+         LEFT JOIN departments d ON d.id = u.department_id
+         INNER JOIN leave_types lt ON lt.id = lr.leave_type_id
+         LEFT JOIN users r ON r.id = lr.reviewer_id
+         WHERE lr.id = ? LIMIT 1`,
+        [id]
+      );
+      const record = rows[0];
+      if (!record) {
+        throw new AppError('Leave request not found.', 404);
+      }
+
+      const isOwner = Number(record.user_id) === Number(req.user.id);
+      const isAssignedManager =
+        req.user.role === 'manager' && Number(record.manager_id) === Number(req.user.id);
+      if (!isOwner && !isAssignedManager && req.user.role !== 'hr_admin') {
+        throw new AppError('You are not authorized to view this leave request.', 403);
+      }
+
+      return sendSuccess(res, record, 'Leave request fetched.');
+    },
+
     async create(req, res) {
       const validation = validateLeaveRequestInput(req.body);
       if (!validation.isValid) {
@@ -67,9 +105,10 @@ export function createLeaveRequestController(pool) {
         `SELECT id, name, is_active FROM leave_types WHERE id = ? LIMIT 1`,
         [leaveTypeId]
       );
-      if (leaveTypeRows.length > 0 && !leaveTypeRows[0].is_active) {
+      const leaveTypeRecord = leaveTypeRows[0];
+      if (leaveTypeRecord && !leaveTypeRecord.is_active) {
         throw new AppError(
-          `Leave type "${leaveTypeRows[0].name}" is inactive and cannot be requested.`,
+          `Leave type "${leaveTypeRecord.name}" is inactive and cannot be requested.`,
           400
         );
       }
@@ -135,6 +174,35 @@ export function createLeaveRequestController(pool) {
         [requestCode, req.user.id, leaveTypeId, startDate, endDate, totalDays, reason]
       );
 
+      // Dispatch email notification to assigned manager (non-blocking failure handling)
+      let notification = { sent: false, status: 'skipped' };
+      if (emailService) {
+        const [mgrRows] = await pool.execute(
+          `SELECT u.full_name AS employee_name, m.full_name AS manager_name, m.email AS manager_email
+           FROM users u
+           LEFT JOIN users m ON m.id = u.manager_id
+           WHERE u.id = ? LIMIT 1`,
+          [req.user.id]
+        );
+        const info = mgrRows[0];
+        if (info?.manager_email) {
+          notification = await emailService.sendLeaveSubmitted({
+            leaveRequestId: result.insertId,
+            recipientEmail: info.manager_email,
+            managerName: info.manager_name,
+            employeeName: info.employee_name || req.user.fullName || 'Employee',
+            leaveTypeName: leaveTypeRecord?.name || `Leave Type #${leaveTypeId}`,
+            startDate,
+            endDate,
+            totalDays,
+            reason,
+            requestCode,
+          });
+        } else {
+          notification = { sent: false, status: 'skipped', error: 'No assigned manager email found.' };
+        }
+      }
+
       return sendSuccess(
         res,
         {
@@ -147,6 +215,7 @@ export function createLeaveRequestController(pool) {
           total_days: totalDays,
           reason,
           status: 'Pending',
+          notification,
         },
         'Leave request submitted successfully.',
         201
@@ -162,13 +231,20 @@ export function createLeaveRequestController(pool) {
         throw new AppError('Invalid leave request status.', 400);
       }
 
+      let decisionInfo = null;
       const conn = await pool.getConnection();
       try {
         await conn.beginTransaction();
 
         const [rows] = await conn.execute(
-          `SELECT id, user_id, leave_type_id, start_date, total_days, status, balance_deducted
-           FROM leave_requests WHERE id = ? FOR UPDATE`,
+          `SELECT lr.id, lr.request_code, lr.user_id, lr.leave_type_id, lr.start_date, lr.end_date,
+                  lr.total_days, lr.status, lr.balance_deducted,
+                  u.full_name AS employee_name, u.email AS employee_email, u.manager_id,
+                  lt.name AS leave_type_name
+           FROM leave_requests lr
+           INNER JOIN users u ON u.id = lr.user_id
+           LEFT JOIN leave_types lt ON lt.id = lr.leave_type_id
+           WHERE lr.id = ? FOR UPDATE`,
           [id]
         );
         const existing = rows[0];
@@ -185,6 +261,18 @@ export function createLeaveRequestController(pool) {
         );
         if (!transition.allowed) {
           throw new AppError(transition.reason, 403);
+        }
+
+        // Managers can ONLY approve/reject requests belonging to their assigned direct reports
+        if (
+          (nextStatus === 'Approved' || nextStatus === 'Rejected') &&
+          req.user.role === 'manager' &&
+          Number(existing.manager_id) !== Number(req.user.id)
+        ) {
+          throw new AppError(
+            'You can only approve or reject leave requests from your assigned team members.',
+            403
+          );
         }
 
         let balanceDeducted = existing.balance_deducted ? 1 : 0;
@@ -227,17 +315,46 @@ export function createLeaveRequestController(pool) {
         );
 
         await conn.commit();
-        return sendSuccess(
-          res,
-          { id, status: nextStatus, reviewer_id: reviewerId, review_comment: reviewComment },
-          `Leave request ${nextStatus.toLowerCase()}.`
-        );
+        decisionInfo = existing;
       } catch (err) {
         await conn.rollback();
         throw err;
       } finally {
         conn.release();
       }
+
+      // Send email decision notification after DB commit (non-fatal on SMTP error)
+      let notification = { sent: false, status: 'skipped' };
+      if (emailService && decisionInfo && (nextStatus === 'Approved' || nextStatus === 'Rejected')) {
+        const emailPayload = {
+          leaveRequestId: id,
+          recipientEmail: decisionInfo.employee_email,
+          employeeName: decisionInfo.employee_name || 'Employee',
+          leaveTypeName: decisionInfo.leave_type_name || `Leave Type #${decisionInfo.leave_type_id}`,
+          startDate: decisionInfo.start_date,
+          endDate: decisionInfo.end_date,
+          totalDays: decisionInfo.total_days,
+          requestCode: decisionInfo.request_code || `LR-${id}`,
+          reviewerName: req.user.fullName || 'Manager',
+          reviewComment,
+        };
+        notification =
+          nextStatus === 'Approved'
+            ? await emailService.sendLeaveApproved(emailPayload)
+            : await emailService.sendLeaveRejected(emailPayload);
+      }
+
+      return sendSuccess(
+        res,
+        {
+          id,
+          status: nextStatus,
+          reviewer_id: nextStatus === 'Cancelled' ? null : req.user.id,
+          review_comment: reviewComment,
+          notification,
+        },
+        `Leave request ${nextStatus.toLowerCase()}.`
+      );
     },
   };
 }

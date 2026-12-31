@@ -8,6 +8,7 @@ import {
   AlertCircle,
   Send,
   RotateCcw,
+  Mail,
 } from 'lucide-react';
 import PlaceholderBadge from '../components/PlaceholderBadge';
 import EmptyState from '../components/EmptyState';
@@ -104,7 +105,7 @@ export default function LeaveManagementPage() {
     }
     setForm(INITIAL_FORM);
     showToast(
-      `Leave request ${result.data.request_code} submitted for ${result.data.total_days} working day(s).`,
+      `Leave request ${result.data.request_code} submitted for ${result.data.total_days} working day(s). Manager notification logged (simulated).`,
       'success'
     );
   };
@@ -385,6 +386,19 @@ export default function LeaveManagementPage() {
                             {req.reviewer_name ? `${req.reviewer_name}: ` : 'Note: '}
                           </strong>
                           {req.review_comment}
+                        </div>
+                      )}
+
+                      {(store.emailNotifications || []).some((n) => n.leave_request_id === req.id) && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-teal-700">
+                          <Mail className="h-3 w-3" />
+                          <span>
+                            Email notification logged (Simulated · SMTP not configured):{' '}
+                            {(store.emailNotifications || [])
+                              .filter((n) => n.leave_request_id === req.id)
+                              .map((n) => n.event_type)
+                              .join(', ')}
+                          </span>
                         </div>
                       )}
 

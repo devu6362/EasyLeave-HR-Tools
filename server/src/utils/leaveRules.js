@@ -115,6 +115,12 @@ export function canTransitionStatus(currentStatus, nextStatus, actorRole, isOwne
     return { allowed: false, reason: 'Only the requester or HR Admin can cancel.' };
   }
   if (nextStatus === 'Approved' || nextStatus === 'Rejected') {
+    if (isOwner) {
+      return {
+        allowed: false,
+        reason: 'You cannot approve or reject your own leave request.',
+      };
+    }
     if (actorRole === 'manager' || actorRole === 'hr_admin') {
       return { allowed: true };
     }

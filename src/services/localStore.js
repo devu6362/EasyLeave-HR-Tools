@@ -19,6 +19,7 @@ export function loadDemoState() {
       leaveBalances: Array.isArray(parsed.leaveBalances) ? parsed.leaveBalances : seed.leaveBalances,
       leaveRequests: Array.isArray(parsed.leaveRequests) ? parsed.leaveRequests : seed.leaveRequests,
       holidays: Array.isArray(parsed.holidays) ? parsed.holidays : seed.holidays,
+      emailNotifications: Array.isArray(parsed.emailNotifications) ? parsed.emailNotifications : [],
       submissions: parsed.submissions && typeof parsed.submissions === 'object' ? parsed.submissions : {},
     };
   } catch {

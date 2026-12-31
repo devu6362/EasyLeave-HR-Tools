@@ -9,7 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
  * Creates and configures the Express application.
  * Accepting a dbPool parameter makes unit/contract testing clean without live MySQL.
  */
-export function createApp(dbPool) {
+export function createApp(dbPool, options = {}) {
   const app = express();
 
   app.use(helmet());
@@ -35,7 +35,7 @@ export function createApp(dbPool) {
     });
   });
 
-  app.use('/api', buildApiRouter(dbPool));
+  app.use('/api', buildApiRouter(dbPool, options));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
